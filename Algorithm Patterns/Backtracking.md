@@ -1,10 +1,11 @@
 ## Table of Contents
 
 1. [Choosing the Right Backtracking Template](#choosing-the-right-backtracking-template)
-2. [Algorithmic Pattern: Backtracking with a Shared Mutable Buffer](#algorithmic-pattern-backtracking-with-a-shared-mutable-buffer)
-3. [Algorithmic Pattern: Backtracking as a Variable-Depth Cartesian Product](#algorithmic-pattern-backtracking-as-a-variable-depth-cartesian-product)
-4. [Algorithmic Pattern: Backtracking with Start-Index Pruning to Skip Duplicates](#algorithmic-pattern-backtracking-with-start-index-pruning-to-skip-duplicates)
-5. [Algorithmic Pattern: Backtracking by Expanding a Prefix (Palindrome Partitioning)](#algorithmic-pattern-backtracking-by-expanding-a-prefix-palindrome-partitioning)
+2. [Permutation vs Combination](#permutation-vs-combination)
+3. [Algorithmic Pattern: Backtracking with a Shared Mutable Buffer](#algorithmic-pattern-backtracking-with-a-shared-mutable-buffer)
+4. [Algorithmic Pattern: Backtracking as a Variable-Depth Cartesian Product](#algorithmic-pattern-backtracking-as-a-variable-depth-cartesian-product)
+5. [Algorithmic Pattern: Backtracking with Start-Index Pruning to Skip Duplicates](#algorithmic-pattern-backtracking-with-start-index-pruning-to-skip-duplicates)
+6. [Algorithmic Pattern: Backtracking by Expanding a Prefix (Palindrome Partitioning)](#algorithmic-pattern-backtracking-by-expanding-a-prefix-palindrome-partitioning)
 
 ---
 
@@ -233,6 +234,127 @@ for(int i = start; i < n; i++){
 ```
 
 Here the loop is ignored because recursion still advances using `start` instead of `i`. If you're using a `for` loop, recursion should almost always continue from `i` (or `i + 1`), not from `start`.
+
+---
+
+# Permutation vs Combination
+
+This distinction appears in many backtracking problems.
+
+## Difference in one sentence
+
+### Combination
+> **Order does NOT matter.**
+
+```text
+[1,2] == [2,1]
+```
+
+### Permutation
+> **Order DOES matter.**
+
+```text
+[1,2] != [2,1]
+```
+
+---
+
+## Example
+
+Given:
+
+```text
+nums = [1,2,3]
+```
+
+Choose 2 numbers.
+
+### Combinations
+
+```text
+[1,2]
+[1,3]
+[2,3]
+```
+
+### Permutations
+
+```text
+[1,2]
+[2,1]
+[1,3]
+[3,1]
+[2,3]
+[3,2]
+```
+
+---
+
+## Why is the recursion different?
+
+### Combination
+
+Use a **start index** because once an element is chosen, we never go backwards.
+
+```cpp
+void dfs(int start){
+
+    for(int i = start; i < n; i++){
+
+        take(i);
+
+        dfs(i + 1);
+
+        undo(i);
+    }
+}
+```
+
+---
+
+### Permutation
+
+Use a **visited[]** array because any unused element may be chosen next.
+
+```cpp
+vector<bool> vis(n,false);
+
+void dfs(){
+
+    if(temp.size() == n){
+        ans.push_back(temp);
+        return;
+    }
+
+    for(int i = 0; i < n; i++){
+
+        if(vis[i]) continue;
+
+        vis[i] = true;
+        temp.push_back(nums[i]);
+
+        dfs();
+
+        temp.pop_back();
+        vis[i] = false;
+    }
+}
+```
+
+---
+
+## Rule of Thumb
+
+| Combination | Permutation |
+|---|---|
+| Order doesn't matter | Order matters |
+| Uses `start` index | Uses `visited[]` |
+| Never revisit previous indices | Any unused element can be chosen |
+| `dfs(i+1)` (or `dfs(i)` if reuse allowed) | `dfs()` after marking visited |
+
+Think:
+- Choosing teammates → Combination
+- Arranging people in a race → Permutation
 
 ---
 
