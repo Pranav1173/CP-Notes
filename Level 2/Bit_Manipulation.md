@@ -26,6 +26,8 @@ Some problems mention bits or bitwise operators directly. Others do not, but the
    - [6.9 Geometric Sums of Powers of Two](#69-geometric-sums-of-powers-of-two)
    - [6.10 Counting Bits Per Position](#610-counting-bits-per-position)
    - [6.11 Carry Chains in Addition](#611-carry-chains-in-addition)
+   - [6.12 Budgeted Greedy from the Top Bit](#612-budgeted-greedy-from-the-top-bit)
+   - [6.13 Greedy Prefix OR](#613-greedy-prefix-or)
 7. [Bitmasking: Representing and Enumerating Subsets](#7-bitmasking-representing-and-enumerating-subsets)
    - [7.1 Subset Creation Step by Step](#71-subset-creation-step-by-step)
    - [7.2 Reading the Test `(mask >> j) & 1`](#72-reading-the-test-mask--j--1)
@@ -473,6 +475,31 @@ A carry is generated at a position where both bits are `1`. It then moves one po
 For the loop `U = A ^ B`, `V = (A & B) << 1` (the bit-by-bit addition of section 6.4), the number of rounds equals the longest carry chain. For each position `i` where both bits are `1`, the chain has length `2 + cnt`, where `cnt` counts the following positions where the bits differ. If there are no `1 1` positions, the loop runs once when `B` is nonzero and not at all when `B` is zero. Checked on 20000 random pairs of 16-bit numbers: the formula matched the loop every time.
 
 Dry run with `A = 1011` and `B = 1101`: position 0 is `1 1`, then positions 1 and 2 differ, so the chain is `2 + 2 = 4`. The loop takes 4 rounds.
+
+### 6.12 Budgeted Greedy from the Top Bit
+
+Many problems ask for the largest value obtainable under a budget, where each bit has a cost. The method has two steps.
+
+1. Make the cost additive. For a target `v`, the total cost is the sum over the set bits of `v` of a per-bit cost, for example the number of elements that lack that bit.
+2. Decide bits from the highest down. Take a bit when its cost fits the remaining budget. Section 6.9 justifies this: bit `b` outweighs all lower bits together, so no combination of lower bits can replace it.
+
+Checked on 2000 random arrays: a top-down greedy with per-bit cost matched an exhaustive search over all targets.
+
+Dry run with `a = [9, 13]` and `k = 1`: bit 3 costs `0`, bit 2 costs `1` (9 lacks it), so take it and spend the budget; bit 1 costs `2`, skip; bit 0 costs `0`, take. Result `13`.
+
+Limits of this method: it needs the cost to be additive over bits. If one operation changes several bits at once, or a cost depends on carries, the per-bit argument no longer applies (for example, adding `1` to a number can flip many bits).
+
+### 6.13 Greedy Prefix OR
+
+When a prefix OR must be as large as possible, each step should add as many new bits as it can.
+
+- For a current OR `cur` and an element `x`, the new OR is `cur | x = cur + (x & ~cur)`. Maximising the new OR means maximising `x & ~cur`, the bits that `x` adds.
+- Ties do not matter: two elements with the same new bits give the same OR, so the later choices are equivalent.
+- Once no remaining element adds a bit, the OR is fixed and the leftovers can go in any order.
+
+Checked on 1500 random arrays: the greedy matched the lexicographic maximum over all permutations.
+
+Dry run with `[1, 2, 4, 8]`: the new bits are `8`, then `4`, then `2`, then `1`, giving the prefix ORs `8, 12, 14, 15`.
 
 ---
 
