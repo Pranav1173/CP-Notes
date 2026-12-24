@@ -9,6 +9,8 @@ This file holds worked and verified solutions to bit manipulation problems. For 
 3. [CodeChef XORMUL — Xor and Multiply (Maximise a Product Under XOR)](#3-codechef-xormul--xor-and-multiply-maximise-a-product-under-xor)
 4. [Codeforces 1601A — Array Elimination (Divisors of Bit Counts)](#4-codeforces-1601a--array-elimination-divisors-of-bit-counts)
 5. [CodeChef BINADD — Binary Addition (Counting Loop Iterations)](#5-codechef-binadd--binary-addition-counting-loop-iterations)
+6. [Codeforces 1669H — Maximal AND Bitmasks (Budgeted Greedy from the Top Bit)](#6-codeforces-1669h--maximal-and-bitmasks-budgeted-greedy-from-the-top-bit)
+7. [Codeforces 1742G — Orray (Lexicographically Maximum Prefix OR)](#7-codeforces-1742g--orray-lexicographically-maximum-prefix-or)
 
 ---
 
@@ -469,3 +471,203 @@ code:  position 0 is 1 1 (generate), then positions 1 and 2 differ (cnt = 2), so
 
 - [CodeChef BINADD](https://www.codechef.com/problems/BINADD)
 - Underlying identities: `Bit_Manipulation.md` section 6.4 (sum and carry identities).
+
+---
+
+## 6. Codeforces 1669H — Maximal AND Bitmasks (Budgeted Greedy from the Top Bit)
+
+### Overview
+
+[Codeforces 1669H — Maximal AND Bitmasks](https://codeforces.com/problemset/problem/1669/H): given an array `a` of `n` integers and a budget `k`, make the bitwise AND of the array as large as possible. Each unit of budget sets one bit in one element.
+
+Note: I could not retrieve the full statement. The model above is the one the solution and its checks use. It agrees with the public reference solution I found, which charges one unit for each element that lacks a bit.
+
+### Your Solution (Verified Correct, Under the Model)
+
+```cpp
+void solve() {
+    int n {}, k {}, sz {0}; cin >> n >> k;
+    vector <int> nums (n, 0), mp (31, 0);
+    for(int &i : nums){
+        cin >> i; sz = 0;
+        while(i >> sz) sz += 1;
+        for(int l = 0; l < sz; l++) if((i >> l) & 1) mp[l] += 1;
+    }
+
+    int ans {0};
+
+    for(int i = 30; i >= 0; i--){
+        if(mp[i] == n) ans += (1 << i);
+        else{
+            if(n - mp[i] <= k){
+                k -= (n - mp[i]);
+                ans += (1 << i);
+            }
+            else continue;
+        }
+    }
+
+    cout << ans << nl;
+}
+```
+
+Checked as follows:
+
+- For 2000 random arrays with values below 64, `n` up to 4 and `k < n`, the code matched an exhaustive search over every target `v < 64`. The search charged `popcount(v & ~x)` to each element `x`, which is the number of bits that element must gain.
+- Sanitizers on the same code: clean.
+- For `k >= n` the greedy can also set bits above 6. That case was not checked by the exhaustive search, so the notes do not claim it verified.
+
+The logic is correct as written, for the model and range checked.
+
+### Why the Greedy Works
+
+The cost of a target `v` is additive over its bits. Let `c_b` be the number of elements that lack bit `b`. Making every element a superset of `v` costs `sum over bits b in v of c_b`, because each bit of `v` is paid once for each element that lacks it.
+
+So the problem is: choose a set of bits with total cost at most `k`, maximising the value. Bit `b` is worth `2^b`, and by section 6.9 that is more than all lower bits together. The top bit therefore dominates, so decide bits from the top down: take a bit whenever its cost still fits the remaining budget. Taking a high bit is never worse than any combination of lower bits.
+
+The `mp[i] == n` branch takes bits that are already present in every element at cost `0`. That also covers the original AND, so the code does not need to start from it separately.
+
+Dry run with `a = [9, 13]` (`1001`, `1101`), `k = 1`:
+
+```text
+bit 3: both have it         mp = 2 = n          -> take, ans = 8
+bit 2: 13 has it, 9 lacks   cost 1 <= k = 1     -> take, k = 0, ans = 12
+bit 1: neither has it       cost 2 > k = 0      -> skip
+bit 0: both have it         mp = 2 = n          -> take, ans = 13
+
+answer 13
+```
+
+Check: `9 | 4 = 13` and `13` have AND `13`. The result `13` is `1101`, so the AND is `1101` once the top bits are placed.
+
+### Complexity
+
+- Time: `O(n * log(max a) + log(max a))` per test case.
+- Space: `O(log(max a))` for the counts.
+
+### Pitfalls
+
+- Starting from the original AND and then adding bits without checking cost. The `mp[i] == n` case is what makes that work.
+- Treating each bit as independent in the budget. The budget is shared, so a lower bit can make a higher one unaffordable only if it was taken first; the top-down order avoids this.
+- Skipping a bit and then taking a lower one that costs less. This is allowed and correct, because a skipped high bit cannot be recovered by lower bits.
+
+### Variants
+
+- Maximise the OR instead of the AND: the cost structure is different, and the greedy argument needs redoing.
+- Each operation adds `1` to an element instead of setting one bit: the cost of a bit is no longer the count of elements lacking it, and the reduction does not apply directly.
+
+### Reference
+
+- [Codeforces 1669H — Maximal AND Bitmasks](https://codeforces.com/problemset/problem/1669/H)
+- Underlying identities: `Bit_Manipulation.md` section 6.9 (geometric sums of powers of two) and section 6.12 (budgeted greedy from the top bit).
+
+---
+
+## 7. Codeforces 1742G — Orray (Lexicographically Maximum Prefix OR)
+
+### Overview
+
+[Codeforces 1742G — Orray](https://codeforces.com/contest/1742/problem/G): given an array `a` of `n` nonnegative integers, rearrange it so that the prefix OR array `b_i = a_1 | ... | a_i` is lexicographically maximum. Any optimal arrangement is accepted.
+
+Constraints from the statement: `1 <= t <= 100`, `1 <= n <= 2 * 10^5`, `0 <= a_i <= 10^9`, and the sum of `n` is at most `2 * 10^5`.
+
+### Your Solution (Verified Correct)
+
+```cpp
+void solve() {
+    int n;
+    cin >> n;
+
+    vector<int> a(n);
+    for (int &x : a) cin >> x;
+
+    vector<int> ans;
+    vector<bool> used(n, false);
+
+    int currentOR = 0;
+
+    // At most 30 useful selections
+    for (int step = 0; step < 30; step++) {
+        int bestIdx = -1;
+        int bestVal = 0;
+
+        for (int i = 0; i < n; i++) {
+            if (used[i]) continue;
+
+            int effective = a[i] & (~currentOR);
+
+            if (effective > bestVal) {
+                bestVal = effective;
+                bestIdx = i;
+            }
+        }
+
+        // No remaining element can increase the prefix OR
+        if (bestIdx == -1) break;
+
+        ans.push_back(a[bestIdx]);
+        used[bestIdx] = true;
+
+        currentOR |= a[bestIdx];
+    }
+
+    // Remaining elements can be appended in any order
+    for (int i = 0; i < n; i++) {
+        if (!used[i]) {
+            ans.push_back(a[i]);
+        }
+    }
+
+    for (int x : ans) cout << x << " ";
+    cout << '\n';
+}
+```
+
+Checked as follows:
+
+- Against brute force over all permutations, on 1500 random arrays with `n` up to 6 and values below 16. The code's prefix-OR array equalled the lexicographic maximum every time, and the output was a permutation of the input.
+- The five sample cases from the statement: each output is a valid answer. For example `8 4 2 1` gives prefix ORs `8, 12, 14, 15`, and `7 1 4 2 3 4 5 1` gives all `7`s.
+- The loop runs at most 30 times because each useful step adds at least one new bit, and all values are below `2^30`.
+
+The logic is correct as written, for the range checked.
+
+### Why the Greedy Works
+
+The prefix OR can only gain bits, and it is lexicographically larger when its value at the earliest differing position is larger. So at each step, the best choice is the element that makes the current OR as large as possible.
+
+Choosing `x` gives `cur | x = cur + (x & ~cur)`. Maximising `x & ~cur` is therefore the same as maximising the new OR. The code uses this quantity directly as `effective`.
+
+Ties are harmless. Two elements with the same `effective` produce the same OR, so the OR state after the step is identical, and the remaining choices are equivalent.
+
+When no remaining element adds a new bit, every later prefix OR stays the same, so the leftover elements can go in any order.
+
+Dry run with `a = [1, 2, 4, 8]`:
+
+```text
+step 1: effective = a[i] (cur = 0); max is 8     -> take 8,  cur = 8
+step 2: effective: 1->1, 2->2, 4->4; max is 4    -> take 4,  cur = 12
+step 3: effective: 1->1, 2->2; max is 2          -> take 2,  cur = 14
+step 4: effective: 1->1; max is 1                -> take 1,  cur = 15
+answer: 8 4 2 1, prefix OR 8 12 14 15
+```
+
+### Complexity
+
+- Time: `O(30 * n)` per test case.
+- Space: `O(n)`.
+
+### Pitfalls
+
+- Choosing by value rather than by new bits. The largest element is not always the best, since a large element may add nothing new.
+- Forgetting the leftover elements. They must still be printed, after the useful ones.
+- Stopping at a step with `effective = 0` only when the loop ends. The code breaks as soon as no element adds bits, which is correct.
+
+### Variants
+
+- Minimise the lexicographic prefix OR: the choice flips, and the argument is different.
+- Maximise the sum of the prefix ORs: the same greedy works, because each step's OR is as large as possible.
+
+### Reference
+
+- [Codeforces 1742G — Orray](https://codeforces.com/contest/1742/problem/G)
+- Underlying technique: `Bit_Manipulation.md` section 6.13 (greedy prefix OR).
